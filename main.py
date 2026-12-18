@@ -1,6 +1,7 @@
 from datetime import datetime
 from enum import Enum
-from fastapi import FastAPI
+
+from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel, Field
 
 app = FastAPI()
@@ -50,3 +51,18 @@ def create_defect(data: DefectIn):
 @app.get("/defects", response_model=list[Defect])
 def list_defects():
     return defects
+
+@app.get("/defects/{defect_id}", response_model=Defect)   # {defect_id} is a placeholder filled from the URL, e.g. /defects/2
+def get_defect(defect_id: int):                             # ": int" means /defects/abc gets a 422 automatically
+    for defect in defects:                                  # go through every saved defect one by one
+        if defect.id == defect_id:                          # is this the one we're looking for?
+            return defect                                   # yes: send it back and stop
+    raise HTTPException(status_code=404, detail="Defect not found")   # loop ended with no match: send a 404
+
+@app.get("/stats")
+def get_stats() -> dict[str,int]:
+    counts={}
+    for defect in defects:
+        key=defect.type.value
+        counts[key]=counts.get(key,0)+1
+    return counts
